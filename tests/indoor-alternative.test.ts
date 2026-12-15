@@ -18,11 +18,27 @@ describe("Studio-Alternative (Winterregel unter 5 °C)", () => {
   });
 
   it("Entlastung kürzt und bleibt nie länger als die geplante Fahrt", () => {
-    const w = indoorAlternative({ session_type: "gravel", target_min: 55, target_max: 60, volume_factor: 0.6 })!;
+    const w = indoorAlternative({ session_type: "enduro", target_min: 55, target_max: 60, volume_factor: 0.6 })!;
     expect([w.cardioMin, w.cardioMax]).toEqual([45, 55]);
     expect(w.steps.join(" ")).toMatch(/Rumpf & Griff kurz/);
-    const short = indoorAlternative({ session_type: "gravel", target_min: 30, target_max: 45, volume_factor: 0.5 })!;
+    const short = indoorAlternative({ session_type: "enduro", target_min: 30, target_max: 45, volume_factor: 0.5 })!;
     expect(short.cardioMax).toBeLessThanOrEqual(45);
+  });
+});
+
+describe("Longride auf dem Ergometer", () => {
+  it("90–150 min Zone 2, ohne Rumpf-Teil", () => {
+    const w = indoorAlternative({ session_type: "gravel", target_min: 120, target_max: 180, volume_factor: 1 })!;
+    expect(w.title).toBe("Longride auf dem Ergometer");
+    expect([w.min, w.max]).toEqual([90, 150]);
+    expect(w.steps.join(" ")).toMatch(/Ergometer/);
+  });
+
+  it("Entlastung kürzt, nie länger als geplant", () => {
+    const w = indoorAlternative({ session_type: "gravel", target_min: 70, target_max: 110, volume_factor: 0.6 })!;
+    expect([w.min, w.max]).toEqual([55, 90]);
+    const short = indoorAlternative({ session_type: "gravel", target_min: 55, target_max: 60, volume_factor: 0.5 })!;
+    expect(short.max).toBeLessThanOrEqual(60);
   });
 });
 

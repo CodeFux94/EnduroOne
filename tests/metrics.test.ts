@@ -4,7 +4,7 @@ import type { ActivitySummary, PlannedSession } from "@/lib/plan/types";
 
 const ses = (date: string, type: PlannedSession["session_type"], extra: Partial<PlannedSession> = {}): PlannedSession => ({
   id: `${date}-${type}`, slot_key: `${date}|${type}`, original_date: date, date, start_time: "18:00", session_type: type,
-  title: type, target_min: 60, target_max: 90, phase_id: null, race_id: null, volume_factor: 1, cancelled: false, note: null,
+  title: type, target_min: 60, target_max: 90, phase_id: null, race_id: null, volume_factor: 1, cancelled: false, note: null, workout_key: null,
   activity_id: null, ...extra,
 });
 const act = (id: number, date: string, extra: Partial<ActivitySummary> = {}): ActivitySummary => ({

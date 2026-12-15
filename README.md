@@ -34,10 +34,10 @@ Melde dich bei Supabase und Vercel am einfachsten mit „Continue with GitHub“
 1. Öffne links das Menü **SQL Editor** und klicke auf **New query**.
 2. Öffne hier im GitHub-Repo die Datei [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) und klicke auf das Kopier-Symbol („Copy raw file“).
 3. Füge den Inhalt im SQL Editor ein und klicke auf **Run**. Es sollte „Success. No rows returned“ erscheinen.
-4. Außerdem [`supabase/migrations/0002_strava.sql`](supabase/migrations/0002_strava.sql) (Strava), [`supabase/migrations/0003_reports.sql`](supabase/migrations/0003_reports.sql) (Berichte), [`supabase/migrations/0004_session_changes.sql`](supabase/migrations/0004_session_changes.sql) (Einheiten ändern) und [`supabase/migrations/0005_template_validity.sql`](supabase/migrations/0005_template_validity.sql) (Standardwoche mit Gültigkeit, Mi/Do-Tausch) und [`supabase/migrations/0006_push.sql`](supabase/migrations/0006_push.sql) (Benachrichtigungen) ausführen – in dieser Reihenfolge.
+4. Außerdem [`supabase/migrations/0002_strava.sql`](supabase/migrations/0002_strava.sql) (Strava), [`supabase/migrations/0003_reports.sql`](supabase/migrations/0003_reports.sql) (Berichte), [`supabase/migrations/0004_session_changes.sql`](supabase/migrations/0004_session_changes.sql) (Einheiten ändern) und [`supabase/migrations/0005_template_validity.sql`](supabase/migrations/0005_template_validity.sql) (Standardwoche mit Gültigkeit, Mi/Do-Tausch) [`supabase/migrations/0006_push.sql`](supabase/migrations/0006_push.sql) (Benachrichtigungen) und [`supabase/migrations/0007_exercises.sql`](supabase/migrations/0007_exercises.sql) (Übungen je Training, neue Standardwoche ab 4.1.2027) ausführen – in dieser Reihenfolge.
 5. Zum Schluss [`supabase/seed.sql`](supabase/seed.sql). Damit landen Rennen, Phasen, Entlastungswochen, Standardwoche und Ausnahmen in der Datenbank.
 
-**Bestehende Installation:** nur die neueste Migration ausführen, die noch fehlt (aktuell `0006_push.sql`), danach in der App **Einstellungen → Plan bearbeiten → Plan jetzt neu erzeugen**.
+**Bestehende Installation:** nur die neueste Migration ausführen, die noch fehlt (aktuell `0007_exercises.sql`; danach `supabase/seed.sql` nur nötig, wenn die Tabelle `workout_exercises` leer ist – das Seed füllt sie nur dann), danach in der App **Einstellungen → Plan bearbeiten → Plan jetzt neu erzeugen**.
 
 Beide Skripte kannst du gefahrlos mehrfach ausführen.
 

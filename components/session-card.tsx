@@ -21,6 +21,8 @@ import {
 } from "@/lib/plan/types";
 import { STATUS_CLASSES, TYPE_COLORS } from "@/lib/plan/style";
 import { ActivityLine } from "./activity-line";
+import { ExerciseEditor } from "./exercise-editor";
+import { formatPrescription, type SessionExercises } from "@/lib/plan/exercises";
 
 interface Props {
   session: PlannedSession;
@@ -31,11 +33,14 @@ interface Props {
   compact?: boolean;
   /** Hervorgehoben: große Darstellung für die heutige Einheit */
   hero?: boolean;
+  /** Übungen der Einheit (eigene oder aus der Vorlage) */
+  exercises?: SessionExercises;
 }
 
-export function SessionCard({ session: s, status, hasOverride, override: o, compact, hero }: Props) {
+export function SessionCard({ session: s, status, hasOverride, override: o, compact, hero, exercises }: Props) {
   const [mode, setMode] = useState<"view" | "change">("view");
   const sheet = useRef<HTMLDialogElement>(null);
+  const exerciseSheet = useRef<HTMLDialogElement>(null);
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<ActionResult>({});
   const [moveState, moveAction, movePending] = useActionState<ActionResult, FormData>(async (prev, fd) => {
@@ -71,6 +76,12 @@ export function SessionCard({ session: s, status, hasOverride, override: o, comp
     if (msg.ok) sheet.current?.close();
   }, [msg]);
 
+  // Übungen: für Einheiten mit Übungen, sowie Kraft und Mobility (dort lassen sich eigene anlegen)
+  const exerciseRows = exercises?.rows ?? [];
+  const showExercises =
+    s.session_type !== "race" && !s.cancelled && (exerciseRows.length > 0 || s.session_type === "strength" || s.session_type === "mobility");
+  const doneCount = exerciseRows.filter((e) => e.done).length;
+
   const color = TYPE_COLORS[s.session_type];
   const time = s.start_time ? formatTime(s.start_time) : null;
 
@@ -96,6 +107,27 @@ export function SessionCard({ session: s, status, hasOverride, override: o, comp
           </div>
           {replaced && <div className="mt-0.5 text-xs text-sky-300">statt {SESSION_TYPE_LABELS[plannedType]}</div>}
           {s.note && !compact && <div className="mt-1 text-sm text-loam-500">{s.note}</div>}
+          {showExercises && hero && exerciseRows.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm">
+              {exerciseRows.slice(0, 6).map((e) => (
+                <li key={e.id} className={`flex justify-between gap-3 ${e.done ? "text-loam-500 line-through" : "text-loam-200"}`}>
+                  <span className="min-w-0 truncate">{e.name}</span>
+                  <span className="shrink-0 text-loam-400">{formatPrescription(e)}</span>
+                </li>
+              ))}
+              {exerciseRows.length > 6 && <li className="text-xs text-loam-500">+ {exerciseRows.length - 6} weitere</li>}
+            </ul>
+          )}
+          {showExercises && (
+            <button
+              className="btn-secondary mt-3 min-h-9 px-3 py-1.5 text-sm"
+              onClick={() => exerciseSheet.current?.showModal()}
+            >
+              {exerciseRows.length > 0
+                ? `Übungen · ${doneCount > 0 ? `${doneCount}/` : ""}${exerciseRows.length}`
+                : "Übungen anlegen"}
+            </button>
+          )}
           {s.activity && (
             <div className="mt-3 rounded-lg bg-loam-950/70 p-2.5">
               {status === "shifted" && (
@@ -250,6 +282,28 @@ export function SessionCard({ session: s, status, hasOverride, override: o, comp
             </form>
           )}
           {msg.error && <p className="mt-3 text-sm text-red-400">{msg.error}</p>}
+        </dialog>
+      )}
+
+      {showExercises && (
+        <dialog
+          ref={exerciseSheet}
+          onClick={(e) => e.target === exerciseSheet.current && exerciseSheet.current?.close()}
+          className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-loam-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-loam-100 backdrop:bg-black/60 md:m-auto md:max-w-lg md:rounded-2xl"
+        >
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <div className="text-lg font-semibold leading-tight">{s.title}</div>
+              <div className="mt-0.5 text-sm text-loam-400">
+                {formatShort(s.date)}
+                {time && ` · ${time} Uhr`} · Übungen
+              </div>
+            </div>
+            <button className="btn-ghost -mr-2 -mt-1 px-3 py-1.5" onClick={() => exerciseSheet.current?.close()} aria-label="Schließen">
+              Schließen
+            </button>
+          </div>
+          <ExerciseEditor scope={{ kind: "session", sessionId: s.id }} rows={exerciseRows} customized={exercises?.customized ?? false} />
         </dialog>
       )}
     </div>

@@ -13,6 +13,7 @@ const OUTDOOR_TYPES: SessionType[] = ["enduro", "gravel"];
 const ALTERNATIVE_TYPES: SessionType[] = [...OUTDOOR_TYPES, "intervals"];
 
 export const INDOOR_TITLE = "Studio-Alternative";
+export const LONGRIDE_INDOOR_TITLE = "Longride auf dem Ergometer";
 /** Wann die Alternative gedacht ist (für Anzeige und Notiz). */
 export function indoorReason(type: SessionType): string {
   return OUTDOOR_TYPES.includes(type) ? `bei unter ${INDOOR_BELOW_C} °C oder Dunkelheit` : "statt der Intervalle";
@@ -35,9 +36,33 @@ const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 export function indoorAlternative(s: Pick<PlannedSession, "session_type" | "target_min" | "target_max" | "volume_factor">): IndoorWorkout | null {
   if (!ALTERNATIVE_TYPES.includes(s.session_type)) return null;
 
+  const f = Number(s.volume_factor) || 1;
+
+  // Longride (Gravel): auf dem Ergometer 90–150 min, überwiegend Zone 2. Kein Rumpf-/Griffteil,
+  // die Dauer bleibt die der Ausfahrt.
+  if (s.session_type === "gravel") {
+    let lMin = round5(90 * f);
+    let lMax = round5(150 * f);
+    if (s.target_max != null) {
+      lMax = Math.min(lMax, s.target_max);
+      lMin = Math.min(lMin, lMax);
+    }
+    return {
+      title: LONGRIDE_INDOOR_TITLE,
+      min: lMin,
+      max: lMax,
+      cardioMin: lMin,
+      cardioMax: lMax,
+      steps: [
+        `${lMin === lMax ? lMin : `${lMin}–${lMax}`} min auf dem Ergometer, überwiegend Zone 2 (127–157 bpm)`,
+        "Tempo- und Intervallblöcke wie unter „Übungen“ der Einheit einbauen",
+        "Keine schweren Beinübungen davor oder danach",
+      ],
+    };
+  }
+
   // Zone-2-Teil: 75–90 min, bei Entlastung/Tapering/Erholung entsprechend kürzer,
   // aber nie länger als die geplante Ausfahrt.
-  const f = Number(s.volume_factor) || 1;
   let cardioMin = round5(75 * f);
   let cardioMax = round5(90 * f);
   if (s.target_max != null) {

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isMissingSchema } from "@/lib/db-errors";
 import type { ISODate } from "@/lib/dates";
 import type { ActivitySummary, DeloadWeek, Phase, PlanOverride, PlannedSession, Race, TemplateSession } from "@/lib/plan/types";
+import { resolveExercises, type LibraryExercise, type SessionExerciseRow, type SessionExercises } from "@/lib/plan/exercises";
 
 export interface Settings {
   id: number;
@@ -59,7 +60,13 @@ export async function getTemplate(sb: SupabaseClient): Promise<TemplateSession[]
     await sb.from("week_template").select("*").order("weekday").order("start_time"),
     "Standardwoche",
   ) as TemplateSession[];
-  return rows.map((r) => ({ ...r, start_time: time(r.start_time)!, valid_from: r.valid_from ?? null, valid_until: r.valid_until ?? null }));
+  return rows.map((r) => ({
+    ...r,
+    start_time: time(r.start_time)!,
+    valid_from: r.valid_from ?? null,
+    valid_until: r.valid_until ?? null,
+    workout_key: r.workout_key ?? null,
+  }));
 }
 
 export async function getOverrides(sb: SupabaseClient): Promise<PlanOverride[]> {
@@ -73,6 +80,7 @@ function normalizeSession(r: PlannedSession): PlannedSession {
     start_time: time(r.start_time),
     volume_factor: Number(r.volume_factor),
     activity_id: num(r.activity_id) as number | null,
+    workout_key: r.workout_key ?? null,
   };
 }
 
@@ -141,4 +149,45 @@ export async function countSessions(sb: SupabaseClient): Promise<number> {
   const { count, error } = await sb.from("planned_sessions").select("id", { count: "exact", head: true });
   if (error) throw new Error(`Einheiten: ${error.message}`);
   return count ?? 0;
+}
+
+/** Übungs-Vorlagen (leer, solange Migration 0007 fehlt). */
+export async function getLibrary(sb: SupabaseClient): Promise<LibraryExercise[]> {
+  const res = await sb.from("workout_exercises").select("*").order("position");
+  if (isMissingSchema(res.error)) return [];
+  return unwrap(res, "Übungs-Vorlagen") as LibraryExercise[];
+}
+
+/**
+ * Übungen für mehrere Einheiten: eigene (gespeicherte) Übungen der Einheit,
+ * sonst die aus der Vorlage abgeleiteten. Einheiten ohne Übungen fehlen im Ergebnis.
+ */
+export async function getExercisesFor(
+  sb: SupabaseClient,
+  sessions: PlannedSession[],
+  phases: Phase[],
+): Promise<Record<string, SessionExercises>> {
+  const relevant = sessions.filter((s) => s.session_type !== "race");
+  if (relevant.length === 0) return {};
+  const library = await getLibrary(sb);
+
+  const stored = new Map<string, SessionExerciseRow[]>();
+  const ids = relevant.map((s) => s.id);
+  for (let i = 0; i < ids.length; i += 100) {
+    const res = await sb.from("session_exercises").select("*").in("session_id", ids.slice(i, i + 100));
+    if (isMissingSchema(res.error)) break;
+    for (const r of unwrap(res, "Übungen") as SessionExerciseRow[]) {
+      const list = stored.get(r.session_id) ?? [];
+      list.push({ ...r, weight_kg: r.weight_kg == null ? null : Number(r.weight_kg) });
+      stored.set(r.session_id, list);
+    }
+  }
+
+  const phaseById = new Map(phases.map((p) => [p.id, p]));
+  const out: Record<string, SessionExercises> = {};
+  for (const s of relevant) {
+    const ex = resolveExercises(stored.get(s.id) ?? [], library, s, s.phase_id ? phaseById.get(s.phase_id) : undefined);
+    if (ex.rows.length > 0 || s.workout_key) out[s.id] = ex;
+  }
+  return out;
 }

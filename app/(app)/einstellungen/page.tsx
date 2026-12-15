@@ -88,10 +88,15 @@ export default async function EinstellungenPage({ searchParams }: PageProps<"/ei
 
       <section className="card mb-4">
         <h2 className="mb-1 font-semibold">Trainingsplan</h2>
-        <p className="mb-3 text-sm text-loam-400">Rennen, Phasen, Entlastungswochen und Standardwoche bearbeiten.</p>
-        <Link href="/einstellungen/plan" className="btn-secondary">
-          Plan bearbeiten →
-        </Link>
+        <p className="mb-3 text-sm text-loam-400">Rennen, Phasen, Entlastungswochen und Standardwoche bearbeiten – und die Übungen der Trainings.</p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/einstellungen/plan" className="btn-secondary">
+            Plan bearbeiten →
+          </Link>
+          <Link href="/einstellungen/trainings" className="btn-secondary">
+            Trainings und Übungen →
+          </Link>
+        </div>
       </section>
 
       <IcsHint token={s.ics_token} />
