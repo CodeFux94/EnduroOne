@@ -67,7 +67,7 @@ Unter **Project Settings** findest du drei Werte, die du gleich in Vercel eintr�
 
 ### Schritt 5 – Auf Vercel deployen
 
-1. Öffne <https://vercel.com/new> und importiere das GitHub-Repo `CodeFux94/Main`. Falls Vercel keinen Zugriff hat, klicke auf „Adjust GitHub App Permissions“ und gib das Repo frei.
+1. Öffne <https://vercel.com/new> und importiere das GitHub-Repo `CodeFux94/EnduroOne`. Falls Vercel keinen Zugriff hat, klicke auf „Adjust GitHub App Permissions“ und gib das Repo frei.
 2. Vercel erkennt **Next.js** automatisch. Lass Build-Einstellungen und Root Directory unverändert.
 3. Klappe **Environment Variables** auf und lege vier Variablen an (siehe [`.env.example`](.env.example)). Für jede Variable wählst du einen **Type** und füllst **Key** und **Value** aus:
 
@@ -239,7 +239,7 @@ Du brauchst dafür keinen Mac. Zwei Wege:
 2. Führe aus:
 
    ```bash
-   git clone https://github.com/CodeFux94/Main.git enduro-one
+   git clone https://github.com/CodeFux94/EnduroOne.git enduro-one
    cd enduro-one
    npm install
    copy .env.example .env.local   # dann Werte eintragen
