@@ -4,8 +4,9 @@ import {
   addDays, addMonths, eachDay, endOfMonth, endOfWeek, formatDayMonth, formatLong, formatMonth, isISODate,
   isWithin, isoWeekNumber, startOfMonth, startOfWeek, todayISO, WEEKDAY_SHORT, type ISODate,
 } from "@/lib/dates";
-import { countSessions, getActivities, getDeloads, getOverrides, getPhases, getRaces, getSessions, getSettings, requireUser } from "@/lib/data";
+import { countSessions, getActivities, getDeloads, getExercisesFor, getOverrides, getPhases, getRaces, getSessions, getSettings, requireUser } from "@/lib/data";
 import { phaseForDate } from "@/lib/plan/generate";
+import type { SessionExercises } from "@/lib/plan/exercises";
 import { sessionStatus } from "@/lib/plan/status";
 import { TYPE_COLORS } from "@/lib/plan/style";
 import { SESSION_TYPE_LABELS, SESSION_TYPES, type ActivitySummary, type DeloadWeek, type Phase, type PlannedSession, type PlanOverride, type Race } from "@/lib/plan/types";
@@ -46,6 +47,7 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
     getSessions(supabase, range.from, range.to),
     getActivities(supabase, range.from, range.to),
   ]);
+  const exercises = view === "woche" ? await getExercisesFor(supabase, sessions, phases) : {};
   // Aktivitäten, die keiner Einheit zugeordnet sind
   const matchedIds = new Set(sessions.map((s) => s.activity_id).filter((x) => x != null));
   const extras = activities.filter((a) => !matchedIds.has(a.id));
@@ -110,6 +112,7 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
         <MonthGrid anchor={anchor} from={range.from} to={range.to} today={today} sessions={sessions} extras={extras} phases={phases} races={races} />
       ) : (
         <WeekList
+          exercises={exercises}
           from={range.from}
           today={today}
           sessions={sessions}
@@ -219,8 +222,9 @@ function MonthGrid(props: {
 function WeekList(props: {
   from: ISODate; today: ISODate; sessions: PlannedSession[]; phases: Phase[]; races: Race[];
   deloads: DeloadWeek[]; overrideKeys: Set<string>; overrideByKey: Map<string, PlanOverride>; extras: ActivitySummary[];
+  exercises: Record<string, SessionExercises>;
 }) {
-  const { from, today, sessions, phases, races, deloads, overrideKeys, overrideByKey, extras } = props;
+  const { from, today, sessions, phases, races, deloads, overrideKeys, overrideByKey, extras, exercises } = props;
   const deload = deloads.find((w) => isWithin(addDays(from, 3), w.start_date, w.end_date));
   return (
     <div className="space-y-1">
@@ -257,7 +261,7 @@ function WeekList(props: {
               ) : (
                 <>
                   {daySessions.map((s) => (
-                    <SessionCard key={s.id} session={s} status={sessionStatus(s, today)} hasOverride={overrideKeys.has(s.slot_key)} override={overrideByKey.get(s.slot_key)} />
+                    <SessionCard key={s.id} session={s} status={sessionStatus(s, today)} hasOverride={overrideKeys.has(s.slot_key)} override={overrideByKey.get(s.slot_key)} exercises={exercises[s.id]} />
                   ))}
                   {dayExtras.map((a) => (
                     <div key={a.id} className="rounded-xl border border-dashed border-loam-700 p-3">

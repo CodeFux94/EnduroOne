@@ -17,6 +17,8 @@ export const TAPER_FACTOR = 0.5;
 export const RECOVERY_FACTOR = 0.5;
 /** Kein Krafttraining mehr in den letzten N Tagen vor dem Rennen. */
 export const TAPER_NO_STRENGTH_DAYS = 7;
+/** Diese Übungs-Vorlage (Kraft C) entfällt im Tapering. */
+export const TAPER_SKIP_WORKOUT = "kraft-c";
 
 export const slotKey = (date: ISODate, type: string) => `${date}|${type}`;
 
@@ -74,6 +76,7 @@ export function generatePlan(input: PlanInput): PlannedSlot[] {
         volume_factor: 1,
         cancelled: false,
         note: null,
+        workout_key: null,
       });
       continue;
     }
@@ -102,6 +105,8 @@ export function generatePlan(input: PlanInput): PlannedSlot[] {
       } else if (phase.kind === "taper") {
         const next = nextRaceAfter(d);
         if (t.session_type === "strength" && next && diffDays(d, next.start_date) <= TAPER_NO_STRENGTH_DAYS) continue;
+        // Kraft C (Kraftausdauer) entfällt im Tapering ganz
+        if (t.workout_key === TAPER_SKIP_WORKOUT) continue;
         factor = TAPER_FACTOR;
         title = t.session_type === "intervals" ? "Intervalle kurz (Tapering)" : `${t.title} (Tapering)`;
       } else if (phase.kind === "recovery") {
@@ -128,6 +133,7 @@ export function generatePlan(input: PlanInput): PlannedSlot[] {
         volume_factor: factor,
         cancelled: false,
         note,
+        workout_key: t.workout_key ?? null,
       });
     }
   }
@@ -155,8 +161,9 @@ export function applyOverrides(slots: PlannedSlot[], overrides: PlanOverride[]):
       title,
       target_min: hasDuration ? dMin : s.target_min,
       target_max: hasDuration ? dMax : s.target_max,
-      // Die Laufanleitung passt nach einem Typwechsel nicht mehr
+      // Die Laufanleitung und die Übungs-Vorlage passen nach einem Typwechsel nicht mehr
       note: [o.note, typeChanged ? null : s.note].filter(Boolean).join(" · ") || null,
+      workout_key: typeChanged ? null : s.workout_key,
     };
   });
 }

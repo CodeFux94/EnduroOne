@@ -49,7 +49,7 @@ describe("Plan-Generator", () => {
   it("reduziert Entlastungswochen auf 60 % (auf 5 min gerundet)", () => {
     const kraft = byKey.get("2027-01-26|strength")!;
     expect(kraft.volume_factor).toBe(0.6);
-    expect([kraft.target_min, kraft.target_max]).toEqual([25, 35]);
+    expect([kraft.target_min, kraft.target_max]).toEqual([35, 35]);
     const enduro = byKey.get("2027-01-30|enduro")!;
     expect([enduro.target_min, enduro.target_max]).toEqual([90, 145]);
     expect(enduro.title).toContain("Entlastung");
@@ -78,8 +78,15 @@ describe("Plan-Generator", () => {
     const taper = plan.filter((s) => s.date >= "2027-06-14" && s.date <= "2027-06-24");
     expect(taper.every((s) => s.volume_factor === 0.5)).toBe(true);
     const strength = taper.filter((s) => s.session_type === "strength").map((s) => s.date);
-    expect(strength).toEqual(["2027-06-15", "2027-06-16"]);
-    expect(byKey.get("2027-06-17|intervals")?.title).toBe("Intervalle kurz (Tapering)");
+    expect(strength).toEqual(["2027-06-15", "2027-06-17"]);
+    expect(byKey.get("2027-06-15|strength")?.title).toBe("Kraft A – Kreuzheben & Druck (Tapering)");
+  });
+
+  it("Tapering: Kraft C (Kraftausdauer) entfällt ganz", () => {
+    // Roßbach: Freitag 27.8. läge noch außerhalb der 7 Tage vor dem Rennen
+    expect(on("2027-08-27").map((s) => s.session_type)).toEqual([]);
+    expect(on("2027-08-24").map((s) => s.workout_key)).toEqual(["kraft-a"]);
+    expect(on("2027-08-26").map((s) => s.workout_key)).toEqual(["kraft-b"]);
   });
 
   it("Renntage: nur Renn-Einheiten", () => {
@@ -132,25 +139,9 @@ describe("Winter: Laufintervalle statt Rad", () => {
     expect(s.note).toContain("Laufband");
   });
 
-  it("Phase 2: Schwelle 3× 8–10 min im Januar, 3× 10–12 min im Februar", () => {
-    expect(byKey.get("2027-01-14|intervals")!.note).toContain("3× 8–10 min");
-    expect(byKey.get("2027-02-11|intervals")!.note).toContain("3× 10–12 min");
-  });
-
-  it("Entlastungswoche: Intervalle halbieren, Dauer auf 60 %", () => {
-    const s = byKey.get("2027-01-28|intervals")!;
-    expect(s.title).toBe("Laufintervalle (Entlastung)");
-    expect(s.note).toContain("halbieren");
-    expect([s.target_min, s.target_max]).toEqual([30, 35]);
-  });
-
-  it("März bis Zeitumstellung: 5× 3 min sehr hart", () => {
-    expect(byKey.get("2027-03-18|intervals")!.note).toContain("5× 3 min");
-  });
-
-  it("ab 1.4.2027 (Do) wieder Rad-Intervalle laut Standardwoche", () => {
-    const s = byKey.get("2027-04-01|intervals")!;
-    expect(s).toMatchObject({ title: "Intervalle", target_min: 60, target_max: 75, note: null });
+  it("ab 4.1.2027 gibt es keine eigene Intervall-Einheit mehr (Intensität im Longride)", () => {
+    expect(plan.filter((x) => x.session_type === "intervals" && x.original_date >= "2027-01-04")).toHaveLength(0);
+    expect(plan.filter((x) => x.session_type === "intervals" && x.original_date <= "2026-12-20").length).toBeGreaterThan(0);
   });
 });
 
@@ -207,9 +198,49 @@ describe("Tausch Mi/Do ab 7.12.2026", () => {
     ]);
   });
 
-  it("ab April Rad-Intervalle donnerstags, mittwochs nie Intervalle", () => {
-    expect(byKey.get("2027-04-08|intervals")?.title).toBe("Intervalle");
+  it("mittwochs nie Intervalle", () => {
     const wedIntervals = plan.filter((s) => s.original_date >= "2026-12-07" && s.session_type === "intervals" && isoWeekday(s.original_date) === 3);
     expect(wedIntervals).toHaveLength(0);
+  });
+});
+
+describe("Standardwoche ab 4.1.2027 (3× Kraft, Longride, Enduro)", () => {
+  it("legt die neue Woche an", () => {
+    const week = plan.filter((s) => s.original_date >= "2027-01-04" && s.original_date <= "2027-01-10");
+    expect(week.map((s) => [isoWeekday(s.date), s.title, s.start_time, s.workout_key])).toEqual([
+      [2, "Kraft A – Kreuzheben & Druck", "18:00", "kraft-a"],
+      [3, "Yoga & Mobility", "18:00", null],
+      [4, "Kraft B – Kniebeuge & Zug", "18:00", "kraft-b"],
+      [5, "Kraft C – Kraftausdauer & Mobility", "18:00", "kraft-c"],
+      [6, "Enduro", "10:00", null],
+      [7, "Longride (Gravel oder Ergometer)", "10:00", "longride"],
+    ]);
+  });
+
+  it("Kraft hat 60 min, Longride 2–3 h, Kraft liegt 48 h auseinander (Di/Do) und Kraft C am Freitag", () => {
+    const week = plan.filter((s) => s.original_date >= "2027-01-04" && s.original_date <= "2027-01-10");
+    const strength = week.filter((s) => s.session_type === "strength");
+    expect(strength).toHaveLength(3);
+    expect(strength.every((s) => s.target_min === 60 && s.target_max === 60)).toBe(true);
+    const longride = week.find((s) => s.workout_key === "longride")!;
+    expect([longride.target_min, longride.target_max]).toEqual([120, 180]);
+  });
+
+  it("Phase 1 behält die Technik-Vorlagen (Kraft A Di, Kraft B Mi)", () => {
+    expect(byKey.get("2026-12-15|strength")?.workout_key).toBe("technik-a");
+    expect(byKey.get("2026-12-16|strength")?.workout_key).toBe("technik-b");
+  });
+
+  it("Typwechsel entfernt die Übungs-Vorlage der Einheit", () => {
+    const changed = generatePlan({
+      phases: SEED_PHASES, races: SEED_RACES, deloads: SEED_DELOADS, template: SEED_TEMPLATE,
+      overrides: [{ slot_key: "2027-01-05|strength", action: "move", new_date: "2027-01-05", new_time: null, note: null, new_session_type: "cardio" }],
+    });
+    expect(changed.find((s) => s.slot_key === "2027-01-05|strength")).toMatchObject({ session_type: "cardio", workout_key: null });
+  });
+
+  it("jede Einheit der neuen Woche ist bis zum Rennen vorhanden (Samstag Enduro bleibt)", () => {
+    expect(byKey.get("2027-05-08|enduro")).toBeDefined();
+    expect(byKey.get("2027-05-09|gravel")?.workout_key).toBe("longride");
   });
 });

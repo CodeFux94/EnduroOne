@@ -41,17 +41,28 @@ const T = (n: number) => `d0000000-0000-4000-8000-0000000000${String(n).padStart
 export const TEMPLATE_SWAP_FROM = "2026-12-07";
 const TEMPLATE_SWAP_FROM_PREV = "2026-12-06";
 
+/** Neue Standardwoche ab diesem Tag (Phase 2): 3× Kraft, Longride, Enduro. */
+export const TEMPLATE_V2_FROM = "2027-01-04";
+const TEMPLATE_V1_UNTIL = "2027-01-03";
+
 // Montag = Ruhetag (kein Eintrag)
 export const SEED_TEMPLATE: TemplateSession[] = [
-  { id: T(1), weekday: 2, session_type: "strength", title: "Kraft A", start_time: "18:00", duration_min: 45, duration_max: 60 },
+  // Bis 3.1.2027 (Phase 1): Krafttechnik, Laufintervalle, Gravel
+  { id: T(1), weekday: 2, session_type: "strength", title: "Kraft A", start_time: "18:00", duration_min: 45, duration_max: 60, valid_until: TEMPLATE_V1_UNTIL, workout_key: "technik-a" },
   // Bis 6.12.2026: Mi Intervalle, Do Kraft B. Ab 7.12.2026 getauscht, damit die Intervalle nicht direkt nach dem Beintag liegen.
   { id: T(2), weekday: 3, session_type: "intervals", title: "Intervalle", start_time: "18:00", duration_min: 60, duration_max: 75, valid_until: TEMPLATE_SWAP_FROM_PREV },
-  { id: T(3), weekday: 4, session_type: "strength", title: "Kraft B", start_time: "18:00", duration_min: 60, duration_max: 60, valid_until: TEMPLATE_SWAP_FROM_PREV },
-  { id: T(7), weekday: 3, session_type: "strength", title: "Kraft B", start_time: "18:00", duration_min: 60, duration_max: 60, valid_from: TEMPLATE_SWAP_FROM },
-  { id: T(8), weekday: 4, session_type: "intervals", title: "Intervalle", start_time: "18:00", duration_min: 60, duration_max: 75, valid_from: TEMPLATE_SWAP_FROM },
-  { id: T(4), weekday: 5, session_type: "mobility", title: "Yoga & Mobility", start_time: "18:00", duration_min: 20, duration_max: 30 },
+  { id: T(3), weekday: 4, session_type: "strength", title: "Kraft B", start_time: "18:00", duration_min: 60, duration_max: 60, valid_until: TEMPLATE_SWAP_FROM_PREV, workout_key: "technik-b" },
+  { id: T(7), weekday: 3, session_type: "strength", title: "Kraft B", start_time: "18:00", duration_min: 60, duration_max: 60, valid_from: TEMPLATE_SWAP_FROM, valid_until: TEMPLATE_V1_UNTIL, workout_key: "technik-b" },
+  { id: T(8), weekday: 4, session_type: "intervals", title: "Intervalle", start_time: "18:00", duration_min: 60, duration_max: 75, valid_from: TEMPLATE_SWAP_FROM, valid_until: TEMPLATE_V1_UNTIL },
+  { id: T(4), weekday: 5, session_type: "mobility", title: "Yoga & Mobility", start_time: "18:00", duration_min: 20, duration_max: 30, valid_until: TEMPLATE_V1_UNTIL },
   { id: T(5), weekday: 6, session_type: "enduro", title: "Enduro", start_time: "10:00", duration_min: 150, duration_max: 240 },
-  { id: T(6), weekday: 7, session_type: "gravel", title: "Gravel Zone 2", start_time: "10:00", duration_min: 90, duration_max: 150 },
+  { id: T(6), weekday: 7, session_type: "gravel", title: "Gravel Zone 2", start_time: "10:00", duration_min: 90, duration_max: 150, valid_until: TEMPLATE_V1_UNTIL },
+  // Ab 4.1.2027 (überarbeitet 15.12.2026): Di Kraft A, Mi Yoga, Do Kraft B, Fr Kraft C, Sa Enduro, So Longride
+  { id: T(9), weekday: 2, session_type: "strength", title: "Kraft A – Kreuzheben & Druck", start_time: "18:00", duration_min: 60, duration_max: 60, valid_from: TEMPLATE_V2_FROM, workout_key: "kraft-a" },
+  { id: T(10), weekday: 3, session_type: "mobility", title: "Yoga & Mobility", start_time: "18:00", duration_min: 20, duration_max: 30, valid_from: TEMPLATE_V2_FROM },
+  { id: T(11), weekday: 4, session_type: "strength", title: "Kraft B – Kniebeuge & Zug", start_time: "18:00", duration_min: 60, duration_max: 60, valid_from: TEMPLATE_V2_FROM, workout_key: "kraft-b" },
+  { id: T(12), weekday: 5, session_type: "strength", title: "Kraft C – Kraftausdauer & Mobility", start_time: "18:00", duration_min: 60, duration_max: 60, valid_from: TEMPLATE_V2_FROM, workout_key: "kraft-c" },
+  { id: T(13), weekday: 7, session_type: "gravel", title: "Longride (Gravel oder Ergometer)", start_time: "10:00", duration_min: 120, duration_max: 180, valid_from: TEMPLATE_V2_FROM, workout_key: "longride" },
 ];
 
 export const SEED_OVERRIDES: PlanOverride[] = [

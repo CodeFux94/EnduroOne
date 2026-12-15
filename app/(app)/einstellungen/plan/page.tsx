@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { getDeloads, getOverrides, getPhases, getRaces, getTemplate, requireUser } from "@/lib/data";
 import { formatDate, WEEKDAY_NAMES } from "@/lib/dates";
+import { WORKOUT_LABELS } from "@/lib/plan/exercises";
 import { PHASE_KIND_LABELS, PHASE_KINDS, SESSION_TYPE_LABELS } from "@/lib/plan/types";
 import { PageHeader } from "@/components/page-header";
 import { ActionForm } from "@/components/action-form";
@@ -121,6 +122,12 @@ export default async function PlanEditPage() {
       <Field label="Dauer max (Minuten)"><input type="number" name="duration_max" defaultValue={t?.duration_max ?? 60} className="input" required /></Field>
       <Field label="Gültig ab (optional)"><input type="date" name="valid_from" defaultValue={t?.valid_from ?? ""} className="input" /></Field>
       <Field label="Gültig bis (optional)"><input type="date" name="valid_until" defaultValue={t?.valid_until ?? ""} className="input" /></Field>
+      <Field label="Übungs-Vorlage (optional)" className="col-span-2">
+        <select name="workout_key" defaultValue={t?.workout_key ?? ""} className="input">
+          <option value="">keine</option>
+          {Object.entries(WORKOUT_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+      </Field>
     </div>
   );
 

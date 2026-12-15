@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   addDays, diffDays, endOfWeek, formatDate, formatDayMonth, formatMinutes, formatShort, isoWeekday, isWithin, isoWeekNumber, startOfWeek, todayISO, WEEKDAY_NAMES,
 } from "@/lib/dates";
-import { getActivities, getDeloads, getOverrides, getPhases, getRaces, getSessions, getSettings, requireUser } from "@/lib/data";
+import { getActivities, getDeloads, getExercisesFor, getOverrides, getPhases, getRaces, getSessions, getSettings, requireUser } from "@/lib/data";
 import { phaseForDate, phaseWeek } from "@/lib/plan/generate";
 import { sessionStatus } from "@/lib/plan/status";
 import { PHASE_KIND_LABELS } from "@/lib/plan/types";
@@ -49,6 +49,7 @@ export default async function DashboardPage() {
     .filter((s) => s.date === today || (s.activity?.local_date === today && !s.cancelled))
     .sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""));
   const matchedIds = new Set(sessions.map((s) => s.activity_id).filter((x) => x != null));
+  const exercises = await getExercisesFor(supabase, [...todaySessions, ...upcoming.slice(0, 3)], phases);
   const todayActivities = activities.filter((a) => a.local_date === today);
   const todayExtras = todayActivities.filter((a) => !matchedIds.has(a.id));
   const todayOpen = todaySessions.filter((s) => !s.cancelled);
@@ -106,7 +107,7 @@ export default async function DashboardPage() {
           {todaySessions.map((s) => (
             <div key={s.id}>
               {s.date !== today && <div className="mb-1 text-xs text-loam-500">geplant am {formatShort(s.date)}</div>}
-              <SessionCard session={s} status={sessionStatus(s, today)} hasOverride={overrideKeys.has(s.slot_key)} hero />
+              <SessionCard session={s} status={sessionStatus(s, today)} hasOverride={overrideKeys.has(s.slot_key)} exercises={exercises[s.id]} hero />
             </div>
           ))}
           {todayExtras.map((a) => (
@@ -125,7 +126,7 @@ export default async function DashboardPage() {
             {upcoming.slice(0, 3).map((s) => (
               <div key={s.id}>
                 <div className="mb-1 text-xs text-loam-500">{formatShort(s.date)}</div>
-                <SessionCard session={s} status={sessionStatus(s, today)} hasOverride={overrideKeys.has(s.slot_key)} compact />
+                <SessionCard session={s} status={sessionStatus(s, today)} hasOverride={overrideKeys.has(s.slot_key)} exercises={exercises[s.id]} compact />
               </div>
             ))}
           </div>

@@ -69,6 +69,8 @@ export interface TemplateSession {
   valid_from?: ISODate | null;
   /** Gilt bis einschließlich diesem Tag (leer = bis zum Ende) */
   valid_until?: ISODate | null;
+  /** Übungs-Vorlage (z. B. "kraft-a"), siehe lib/plan/exercises.ts */
+  workout_key?: string | null;
 }
 
 /** Gilt eine Vorlage-Einheit an diesem Tag? */
@@ -105,6 +107,8 @@ export interface PlannedSlot {
   volume_factor: number;
   cancelled: boolean;
   note: string | null;
+  /** Übungs-Vorlage der Einheit (leer, wenn die Art der Einheit geändert wurde) */
+  workout_key: string | null;
 }
 
 /** Kurzfassung einer Strava-Aktivität für die Anzeige. */

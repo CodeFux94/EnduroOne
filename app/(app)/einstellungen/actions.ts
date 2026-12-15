@@ -105,6 +105,7 @@ const schemas = {
       duration_max: int(5, 600, "Dauer max"),
       valid_from: z.union([z.literal(""), date]).optional().transform((v) => v || null),
       valid_until: z.union([z.literal(""), date]).optional().transform((v) => v || null),
+      workout_key: z.string().trim().max(40).optional().transform((v) => v || null),
     })
     .refine((v) => v.duration_max >= v.duration_min, "Max-Dauer muss ≥ Min-Dauer sein.")
     .refine((v) => !v.valid_from || !v.valid_until || v.valid_until >= v.valid_from, "„Gültig bis“ muss nach „Gültig ab“ liegen."),
