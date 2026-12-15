@@ -152,7 +152,7 @@ function MonthGrid(props: {
           return (
             <Link
               key={d}
-              href={`/kalender?ansicht=woche&datum=${d}`}
+              href={`/kalender/${d}`}
               className={`relative flex aspect-square min-h-12 flex-col rounded-lg p-1 text-left sm:aspect-[4/3] ${
                 inMonth ? "" : "opacity-35"
               } ${race ? "ring-2 ring-yellow-400" : ""}`}
@@ -246,10 +246,10 @@ function WeekList(props: {
             aria-label={formatLong(d)}
             className={`grid grid-cols-[3.25rem_1fr] gap-3 rounded-xl p-2 ${isToday ? "bg-loam-900 ring-1 ring-signal-500/60" : ""}`}
           >
-            <div className="pt-1 text-center">
+            <Link href={`/kalender/${d}`} className="rounded-lg pt-1 text-center hover:bg-loam-800/60" aria-label={`Tag öffnen: ${formatLong(d)}`}>
               <div className={`text-xs font-medium ${isToday ? "text-signal-400" : "text-loam-400"}`}>{WEEKDAY_SHORT[i]}</div>
               <div className={`num text-4xl ${isToday ? "text-signal-400" : "text-loam-100"}`}>{Number(d.slice(8))}</div>
-            </div>
+            </Link>
             <div className="min-w-0 space-y-2 py-1">
               {race && (
                 <div className="inline-block rounded-md bg-yellow-950/60 px-2 py-0.5 text-xs font-semibold text-yellow-300">
